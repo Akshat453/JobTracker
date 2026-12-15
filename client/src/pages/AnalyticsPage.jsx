@@ -117,7 +117,7 @@ export default function AnalyticsPage() {
       ) : (
         <div className={cn('space-y-6', loading && 'opacity-60 transition-opacity')}>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatCard label="Applications" value={t.total} icon={Send} sub={`${t.submitted} submitted`} />
+            <StatCard label="Total applied" value={t.submitted} icon={Send} sub={`whatever the result · ${t.total - t.submitted} saved, not applied`} />
             <StatCard label="Interviews received" value={t.interviews} icon={MessagesSquare} tone="bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400" />
             <StatCard label="Offers received" value={t.offers} icon={Trophy} tone="bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400" />
             <StatCard label="Rejections" value={t.rejections} icon={XCircle} tone="bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400" />

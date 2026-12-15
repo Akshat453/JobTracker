@@ -244,6 +244,8 @@ export async function getOverview(userId, tz = env.defaultTimeZone) {
   return {
     stats: {
       total: apps.length,
+      // Every job ever applied to, whatever happened next (rejected, offer, withdrawn...). Saved-only jobs aren't counted.
+      appliedTotal: apps.filter((a) => a._submitted).length,
       saved: c.saved,
       applied: c.applied,
       assessment: c.assessment_pending + c.assessment_completed,

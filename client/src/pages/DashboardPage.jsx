@@ -1,8 +1,9 @@
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import {
   Briefcase, Send, ClipboardList, CalendarClock, MessagesSquare, Trophy, XCircle, PauseCircle, Undo2, Plus,
-  Video, MapPin, Check, AlertCircle, ArrowRight, TrendingUp,
+  Video, MapPin, Check, AlertCircle, ArrowRight, TrendingUp, Bookmark,
 } from 'lucide-react';
+import { STATUSES } from '../lib/constants.js';
 import { analyticsApi, remindersApi } from '../api/endpoints.js';
 import { useAsync } from '../hooks/useAsync.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -14,8 +15,11 @@ import { DonutChart, HBarChart, VBarChart, statusColor } from '../components/cha
 import { fmtShort, fmtTime, relativeDay, timeAgo, cn } from '../lib/format.js';
 
 const STAT_DEFS = [
-  { key: 'total', label: 'Total applications', icon: Briefcase, to: '/applications' },
-  { key: 'applied', label: 'Applied', icon: Send, to: '/applications?status=applied', tone: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400' },
+  // Every job you applied to, whatever happened next. Saved jobs you haven't applied to aren't counted.
+  { key: 'appliedTotal', label: 'Total applied', icon: Briefcase, wide: true, sub: 'All jobs you applied to, whatever the result',
+    to: `/applications?status=${STATUSES.filter((st) => st.value !== 'saved').map((st) => st.value).join(',')}` },
+  { key: 'saved', label: 'Saved', icon: Bookmark, sub: 'Not applied yet', to: '/applications?status=saved', tone: 'bg-slate-100 text-slate-600 dark:bg-slate-500/10 dark:text-slate-400' },
+  { key: 'applied', label: 'Waiting to hear back', icon: Send, sub: 'Applied, no reply yet', to: '/applications?status=applied', tone: 'bg-blue-50 text-blue-600 dark:bg-blue-500/10 dark:text-blue-400' },
   { key: 'assessment', label: 'Assessment / OA', icon: ClipboardList, to: '/applications?status=assessment_pending,assessment_completed', tone: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400' },
   { key: 'interviewScheduled', label: 'Interview scheduled', icon: CalendarClock, to: '/applications?status=interview_scheduled', tone: 'bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400' },
   { key: 'interviewing', label: 'Interviewing', icon: MessagesSquare, to: '/applications?status=interviewing', tone: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400' },
@@ -33,7 +37,7 @@ function greeting() {
 function DashboardSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">{Array.from({ length: 10 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">{Array.from({ length: 12 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
       <div className="grid gap-6 lg:grid-cols-3"><Skeleton className="h-72 rounded-xl lg:col-span-2" /><Skeleton className="h-72 rounded-xl" /></div>
     </div>
   );
@@ -81,8 +85,8 @@ export default function DashboardPage() {
     <div className="space-y-6">
       {header}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {STAT_DEFS.map(({ key, ...s }) => <StatCard key={key} {...s} value={stats[key]} />)}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        {STAT_DEFS.map(({ key, ...s }) => <StatCard key={key} {...s} value={stats[key] ?? 0} />)}
         <StatCard label="Conversion rate" icon={TrendingUp} value={`${funnel.interviewRate}%`}
           sub={`${funnel.interviews} interviews · ${funnel.offerRate}% offers`} tone="bg-teal-50 text-teal-600 dark:bg-teal-500/10 dark:text-teal-400" to="/analytics" />
       </div>

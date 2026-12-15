@@ -497,6 +497,7 @@ describe('analytics', () => {
     const res = await authA(api().get('/api/analytics/overview'));
     assert.equal(res.status, 200);
     assert.equal(res.body.stats.total, 3);
+    assert.equal(res.body.stats.appliedTotal, 3, 'rejected and interviewing still count as applied');
     assert.equal(res.body.stats.rejected, 1);
     assert.equal(res.body.stats.interviewing, 1);
     assert.equal(res.body.stats.interviewScheduled, 1);
@@ -559,6 +560,7 @@ describe('analytics', () => {
     const ov = (await auth(api().get('/api/analytics/overview?tz=Asia/Kolkata'))).body;
     assert.equal(ov.stats.total, 4);
     assert.equal(ov.stats.saved, 2);
+    assert.equal(ov.stats.appliedTotal, 2, 'only jobs actually applied to');
     const sentThisWeek = ov.activity.at(-1).applications;
     assert.ok(sentThisWeek === 2 || (new Date().getUTCDay() === 0 && sentThisWeek >= 1), `2 sent this week, got ${sentThisWeek}`);
     assert.equal(ov.activity.reduce((n, w) => n + w.applications, 0), 2, 'saved jobs are not counted');
