@@ -117,8 +117,11 @@ export function PasswordVaultCard() {
       bodyClassName="space-y-3">
       {prompt && !unlocked && (
         <form onSubmit={doUnlock} className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-subtle/50 p-3">
-          <p className="w-full text-sm">Enter your Job Tracker account password to unlock.</p>
-          <PasswordInput value={accountPw} onChange={setAccountPw} autoFocus label="Account password" placeholder="Account password" autoComplete="current-password" />
+          <p className="w-full text-sm">
+            <span className="font-medium">Step 1: confirm it's you.</span> Enter the password you use to <span className="font-medium">log in to Job Tracker</span>
+            {' '}(not your job-board password). {entries.length ? '' : "You'll type the job-board password in the next step."}
+          </p>
+          <PasswordInput value={accountPw} onChange={setAccountPw} autoFocus label="Account password" placeholder="Your Job Tracker login password" autoComplete="current-password" />
           <Button type="submit" size="sm" loading={busy} disabled={!accountPw}>Unlock</Button>
           <Button size="sm" variant="ghost" onClick={() => { setPrompt(null); setAccountPw(''); }}>Cancel</Button>
         </form>
@@ -151,8 +154,9 @@ export function PasswordVaultCard() {
       {form ? (
         <div className="space-y-2 rounded-lg border border-border p-3">
           <Input value={form.label} maxLength={60} onChange={(ev) => setForm({ ...form, label: ev.target.value })} aria-label="Name" placeholder="Name, e.g. Job boards" />
+          {!form.id && <p className="text-sm"><span className="font-medium">Step 2:</span> type the password you use on the job boards, then Save.</p>}
           <PasswordInput value={form.secret} onChange={(v) => setForm({ ...form, secret: v })} label="Password"
-            placeholder={form.id ? 'New password (leave empty to keep the current one)' : 'Password'} autoFocus />
+            placeholder={form.id ? 'New password (leave empty to keep the current one)' : 'Your job-board password'} autoFocus />
           <p className="text-xs text-muted">Spaces before or after it are removed, so Copy gives exactly the password.</p>
           <div className="flex gap-2">
             <Button size="sm" icon={Check} loading={busy} disabled={!form.label.trim() || (!form.id && !form.secret.trim())} onClick={saveForm}>Save</Button>

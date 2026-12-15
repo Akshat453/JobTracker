@@ -46,7 +46,7 @@ export const unlock = asyncHandler(async (req, res) => {
   requireConfigured();
   const user = await User.findById(req.user._id).select('+password');
   const ok = user && (await user.comparePassword(req.body.password).catch(() => false));
-  if (!ok) throw ApiError.badRequest('Wrong password'); // not 401: that would sign the page out
+  if (!ok) throw ApiError.badRequest('That is not your Job Tracker login password. Enter the password you use to sign in to this site; the job-board password comes next.'); // not 401: that would sign the page out
   const token = jwt.sign({ sub: String(user._id) }, vaultSecret(), { audience: 'vault', expiresIn: `${UNLOCK_MINUTES}m` });
   const vault = await loadVault(user._id, true);
   const secrets = (vault?.entries || []).map((e) => {
