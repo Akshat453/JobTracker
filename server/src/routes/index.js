@@ -16,6 +16,7 @@ import * as shares from '../controllers/shareController.js';
 import * as friends from '../controllers/friendController.js';
 import * as resumeProfile from '../controllers/resumeProfileController.js';
 import * as whatsapp from '../controllers/whatsappController.js';
+import * as vault from '../controllers/vaultController.js';
 import { runAllNotifications } from '../services/notifier.js';
 import { sendMail, isMailConfigured } from '../services/mailer.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -46,6 +47,8 @@ const friendRequestLimiter = limiter('friend-request', 60, 20, 'Too many friend 
 const sendJobsLimiter = limiter('send-jobs', 60, 20, 'Too many jobs sent. Try again later.', { shared: true });
 const importLimiter = limiter('import', 60, 30, 'Too many imports. Try again later.', { shared: true });
 const whatsappCodeLimiter = limiter('wa-code', 60, 20, 'Too many connect codes. Try again later.', { shared: true });
+// Wrong account passwords when unlocking saved passwords: 10 per 15 minutes.
+const vaultUnlockLimiter = limiter('vault-unlock', 15, 10, 'Too many wrong passwords. Try again in 15 minutes.', { shared: true, skipSuccessfulRequests: true });
 const mailLimiter = limiter('mail', 60, 5, 'Too many emails requested. Try again later.', { shared: true });
 
 router.use(apiLimiter);
@@ -111,6 +114,14 @@ router.get('/whatsapp', whatsapp.getStatus);
 router.post('/whatsapp/link-code', whatsappCodeLimiter, whatsapp.linkCode);
 router.put('/whatsapp', validate(S.whatsappSettingsSchema), whatsapp.updateSettings);
 router.delete('/whatsapp', whatsapp.disconnect);
+
+// ---- Saved job-board passwords (encrypted; unlocking needs the account password)
+router.get('/vault', vault.getVault);
+router.post('/vault/unlock', vaultUnlockLimiter, validate(S.vaultUnlockSchema), vault.unlock);
+router.post('/vault/entries', validate(S.vaultEntrySchema), vault.addEntry);
+router.put('/vault/entries/:id', validate(S.vaultEntryUpdateSchema), vault.updateEntry);
+router.delete('/vault/entries/:id', vault.deleteEntry);
+router.post('/vault/entries/:id/copied', vault.markCopied);
 
 // ---- Resume sections (copy-ready text for job-board forms)
 router.get('/resume-profile', resumeProfile.getProfile);

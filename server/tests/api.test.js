@@ -1387,3 +1387,75 @@ describe('WhatsApp', async () => {
     }
   });
 });
+
+describe('saved job-board passwords', async () => {
+  const { Vault: VaultModel } = await import('../src/models/index.js');
+  const { signToken } = await import('../src/middleware/auth.js');
+  let vt;
+  const withVault = (r, token = vt) => authA(r).set('x-vault-token', token);
+
+  test('locked by default: labels only, writes need unlocking', async () => {
+    const res = await authA(api().get('/api/vault'));
+    assert.equal(res.status, 200);
+    assert.equal(res.body.configured, true);
+    assert.deepEqual(res.body.entries, []);
+    assert.equal((await authA(api().post('/api/vault/entries')).send({ label: 'Job boards', secret: 'x' })).status, 403);
+    assert.equal((await api().get('/api/vault')).status, 401);
+  });
+
+  test('unlocks only with the account password, without signing the page out', async () => {
+    const bad = await authA(api().post('/api/vault/unlock')).send({ password: 'wrong-password' });
+    assert.equal(bad.status, 400);
+    const ok = await authA(api().post('/api/vault/unlock')).send({ password: 'password123' });
+    assert.equal(ok.status, 200);
+    vt = ok.body.token;
+    assert.ok(vt);
+  });
+
+  test('saves encrypted, trims spaces, and returns the exact password only when unlocked', async () => {
+    const add = await withVault(api().post('/api/vault/entries')).send({ label: 'Job boards', secret: 'Hunter\n2026' });
+    assert.equal(add.status, 400, 'line breaks are refused');
+    const ok = await withVault(api().post('/api/vault/entries')).send({ label: 'Job boards', secret: '   Hunter#2026 pass!  \n' });
+    assert.equal(ok.status, 201);
+    assert.deepEqual(Object.keys(ok.body.entries[0]).sort(), ['_id', 'label', 'updatedAt']);
+
+    const raw = await mongoose.connection.db.collection('vaults').findOne({});
+    const stored = JSON.stringify(raw);
+    assert.ok(!stored.includes('Hunter'), 'not stored in plain text');
+    assert.ok(raw.entries[0].data && raw.entries[0].iv && raw.entries[0].tag);
+
+    const list = await authA(api().get('/api/vault'));
+    assert.ok(!JSON.stringify(list.body).includes('Hunter'), 'listing never includes the password');
+    const un = await authA(api().post('/api/vault/unlock')).send({ password: 'password123' });
+    assert.equal(un.body.secrets[0].secret, 'Hunter#2026 pass!');
+  });
+
+  test('tokens are not interchangeable and other users see nothing', async () => {
+    assert.equal((await authA(api().post('/api/vault/entries')).set('x-vault-token', tokenA).send({ label: 'a', secret: 'b' })).status, 403, 'a login token is not a vault token');
+    assert.equal((await api().get('/api/auth/me').set('Authorization', `Bearer ${vt}`)).status, 401, 'a vault token is not a login token');
+    const bobToken = (await authB(api().post('/api/vault/unlock')).send({ password: 'password123' })).body.token;
+    assert.equal((await authB(api().get('/api/vault'))).body.entries.length, 0);
+    assert.equal((await authA(api().post('/api/vault/entries')).set('x-vault-token', bobToken).send({ label: 'a', secret: 'b' })).status, 403, "Bob's unlock doesn't open Alice's vault");
+    // An encrypted value moved into another user's vault can't be read there.
+    const alice = await VaultModel.findOne({}).select('+entries.iv +entries.tag +entries.data');
+    const bobId = (await authB(api().get('/api/auth/me'))).body.user._id;
+    await VaultModel.create({ user: bobId, entries: [{ _id: alice.entries[0]._id, label: 'stolen', iv: alice.entries[0].iv, tag: alice.entries[0].tag, data: alice.entries[0].data }] });
+    const bob = await authB(api().post('/api/vault/unlock')).send({ password: 'password123' });
+    assert.equal(bob.body.secrets[0].secret, null);
+    await VaultModel.deleteOne({ user: bobId });
+    assert.ok(signToken); // keep import used
+  });
+
+  test('rename, change, copy record, delete and the limit of 10', async () => {
+    const id = (await authA(api().get('/api/vault'))).body.entries[0]._id;
+    assert.equal((await withVault(api().put(`/api/vault/entries/${id}`)).send({ label: 'All job boards' })).body.entries[0].label, 'All job boards');
+    await withVault(api().put(`/api/vault/entries/${id}`)).send({ secret: 'NewPass!1' });
+    assert.equal((await authA(api().post('/api/vault/unlock')).send({ password: 'password123' })).body.secrets[0].secret, 'NewPass!1');
+    assert.equal((await withVault(api().post(`/api/vault/entries/${id}/copied`))).status, 200);
+    assert.ok((await authA(api().get('/api/vault'))).body.entries[0].lastCopiedAt);
+    for (let i = 0; i < 9; i += 1) await withVault(api().post('/api/vault/entries')).send({ label: `p${i}`, secret: `s${i}` });
+    assert.equal((await withVault(api().post('/api/vault/entries')).send({ label: 'one too many', secret: 'x' })).status, 400);
+    const del = await withVault(api().delete(`/api/vault/entries/${id}`));
+    assert.equal(del.body.entries.length, 9);
+  });
+});

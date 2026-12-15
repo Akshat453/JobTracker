@@ -22,7 +22,7 @@ A personal CRM for the job hunt. Track every application from *saved* to *offer*
 | **Interviews** | Unlimited rounds per application (type, date/time, link/location, interviewer, status, prep notes, questions, feedback, result). Global Interviews page grouped by day. Scheduling the first interview auto-advances the application status. |
 | **Reminders** | Auto-generated and kept in sync from follow-up dates, deadlines and scheduled interviews; plus manual reminders. Overdue / today / upcoming / completed views, notifications in the top bar, optional email digests. |
 | **WhatsApp bot** | Connect your number in **Settings → WhatsApp** (you send a one-time code from WhatsApp, which proves the number is yours). Then send the bot a job link and company name to add it to **Saved**, or forward job posts from groups (several at once is fine; company and role are read from the post or the job page, and the same job is never saved twice); send just the link and it fills in the company name, website and job title from the posting where it can, and asks for anything missing. Set reminders in plain words (`remind me to call the recruiter tomorrow 5pm`), list them (`reminders`) and your saved jobs (`saved`), and get your reminders on WhatsApp while you've messaged the bot in the last 24 hours (always free; later reminders go by email). Anyone who doesn't want it can **Turn off WhatsApp** in Settings. |
-| **Resume sections** | Your resume, section by section (contact, summary, experience, education, projects, skills, other sections), with a copy button on every field. Descriptions are written as bullets and copied as paragraphs (Workday), bullets or one paragraph, without changing the wording. **Copy full resume** gives plain text for "paste your resume" boxes. |
+| **Resume sections** | Your resume, section by section (contact, summary, experience, education, projects, skills, other sections), with a copy button on every field. Descriptions are written as bullets and copied as paragraphs (Workday), bullets or one paragraph, without changing the wording. **Copy full resume** gives plain text for "paste your resume" boxes. **Job board passwords**: save the password you use on job boards and copy exactly it (no spaces) with one click, after unlocking with your account password. |
 | **Analytics** | Date-range presets or custom range. Applications by month, status, company, source, job type; interview types and outcomes; funnel; interview/offer/rejection rates; average days to first interview; resume-version and email-account performance tables. **CSV export** and **PDF report**. |
 | **UX** | Light / dark / system themes, responsive layout with mobile sidebar, toasts with undo, skeleton loaders, empty states, confirm dialogs, keyboard shortcuts (`N` new application, `/` search). |
 
@@ -59,7 +59,7 @@ demo@jobtracker.dev / password123
 
 ```bash
 cd server
-npm test        # 94 tests against a throw-away `jobtracker_test` database
+npm test        # 99 tests against a throw-away `jobtracker_test` database
 ```
 
 The suite covers registration/login, profile, email accounts, resume upload/download, full application create with interviews, validation errors, duplicate detection, status history, nested updates and interview syncing, combined search/filters/sort/pagination, cross-user isolation, CSV, reminders, the email notifier, analytics, PDF generation, safe (archival) deletion and cascade deletes.
@@ -94,6 +94,10 @@ The suite covers registration/login, profile, email accounts, resume upload/down
 1. Fill in the `SMTP_*` variables (e.g. Gmail with an app password: `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_SECURE=true`).
 2. In the app: **Settings → Email notifications**, enable and choose which reminder types and how far ahead.
 3. Use **Send test email** to check the setup. The job sends one digest per user and never re-sends the same reminder unless its date changes.
+
+### Saved job-board passwords
+
+Generate a key with `openssl rand -base64 32` and set it as `VAULT_KEY` in `server/.env` (local) and in Vercel (production), then redeploy. Use the same key everywhere and never change it, or saved passwords become unreadable and have to be saved again.
 
 ### WhatsApp
 
@@ -171,6 +175,7 @@ Free hosting on **MongoDB Atlas** (database and files) + **Vercel** (website and
 - **Uploads:** PDF/DOC/DOCX only, verified by file signature, size-capped, stored privately in the database.
 - **Abuse limits:** per-IP rate limits overall, on failed logins (10 / 15 min), sign-ups, password changes and test emails. The security-relevant ones are stored in MongoDB, so they hold across serverless instances.
 - **WhatsApp:** webhook calls are rejected unless signed with the app secret (`X-Hub-Signature-256`); a number is connected only by sending a one-time code (stored hashed, 10-minute expiry, 5 tries per number per hour) from it, and one number belongs to one account. Repeated deliveries are ignored, and messages older than the free window get no reply. Only free, plain-text messages can be sent (a test fails if paid message types are added). Numbers are shown masked and never included in other API responses. Job links are read by the server only over public HTTP(S): private, local and cloud-metadata addresses are blocked at connection time, with size, time and redirect limits.
+- **Saved passwords:** encrypted with AES-256-GCM using `VAULT_KEY` (kept only in the server's environment), each bound to its owner and entry so a copied value can't be decrypted elsewhere. Lists show names only; reading, adding, changing or deleting needs the account password, which gives a 10-minute unlock token signed with a separate key (it can't be used as a login token, or the other way round). Wrong passwords are rate-limited (10 / 15 min). The page keeps passwords only in memory and forgets them on lock, after 10 minutes, or on leaving.
 - **Scheduled job:** `/api/cron/reminders` only answers requests carrying `CRON_SECRET`; without the secret it looks like a missing route. API responses are sent with `Cache-Control: no-store`.
 - **HTTP:** Helmet headers on the API; CORS limited to `CLIENT_URL`; the web app ships a strict Content-Security-Policy (no inline or third-party scripts) plus HSTS, frame-blocking and related headers via `vercel.json`.
 - **Safe startup:** with `NODE_ENV=production` the API refuses to start without HTTPS `CLIENT_URL`, a strong `JWT_SECRET` and `MONGODB_URI`. `npm run seed` refuses to run against a non-local database, because the demo account has a public password.

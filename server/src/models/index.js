@@ -7,3 +7,4 @@ export { Reminder } from './Reminder.js';
 export { SharedJob } from './SharedJob.js';
 export { Friendship } from './Friendship.js';
 export { ResumeProfile } from './ResumeProfile.js';
+export { Vault } from './Vault.js';

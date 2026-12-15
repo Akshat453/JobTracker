@@ -11,6 +11,7 @@ import {
   DESCRIPTION_STYLES, DATE_STYLES, MONTH_OPTIONS, bulletsOf, formatDate, formatDescription, fullResumeText,
 } from '../lib/resumeText.js';
 import { cn } from '../lib/format.js';
+import { PasswordVaultCard } from '../components/vault/PasswordVaultCard.jsx';
 
 // ---------- what each section holds ----------
 const BULLET_HINT = 'One point per line. Bullet symbols (•, ●, -) are fine; they are removed or added when you copy.';
@@ -311,6 +312,8 @@ export default function ResumeSectionsPage() {
       <PageHeader title="Resume Sections"
         description="Your resume, section by section, ready to copy into job-board forms like Workday without the formatting breaking."
         actions={<CopyButton text={fullText} label="full resume as text" className="border border-border px-3 py-2 text-sm">Copy full resume</CopyButton>} />
+
+      <PasswordVaultCard />
 
       <Card className="mb-6" bodyClassName="space-y-3">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

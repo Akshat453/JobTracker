@@ -50,6 +50,15 @@ export const env = {
     apiVersion: process.env.WHATSAPP_API_VERSION || 'v23.0',
   },
 };
+// Key for encrypting saved job-board passwords (32 random bytes, base64 or hex). Without it the
+// password vault is turned off. Changing it makes already-saved passwords unreadable.
+env.vaultKey = (() => {
+  const raw = (isTest ? 'MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=' : process.env.VAULT_KEY || '').trim();
+  if (!raw) return null;
+  const buf = /^[0-9a-f]{64}$/i.test(raw) ? Buffer.from(raw, 'hex') : Buffer.from(raw, 'base64');
+  if (buf.length !== 32) { console.warn('[vault] VAULT_KEY must be 32 bytes (base64 or 64 hex characters); the password vault is off.'); return null; }
+  return buf;
+})();
 env.whatsapp.enabled = isTest || Boolean(env.whatsapp.token && env.whatsapp.phoneNumberId && env.whatsapp.appSecret && env.whatsapp.verifyToken && env.whatsapp.botNumber);
 
 if (!env.jwtSecret) {

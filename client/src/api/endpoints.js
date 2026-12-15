@@ -24,6 +24,16 @@ export const applicationsApi = {
   importCsv: (rows, { dryRun } = {}) => data(api.post('/applications/import', { rows, ...(dryRun ? { dryRun: true } : {}) })),
 };
 
+const vaultHeaders = (token) => ({ headers: { 'X-Vault-Token': token } });
+export const vaultApi = {
+  get: () => data(api.get('/vault')),
+  unlock: (password) => data(api.post('/vault/unlock', { password })),
+  add: (body, token) => data(api.post('/vault/entries', body, vaultHeaders(token))),
+  update: (id, body, token) => data(api.put(`/vault/entries/${id}`, body, vaultHeaders(token))),
+  remove: (id, token) => data(api.delete(`/vault/entries/${id}`, vaultHeaders(token))),
+  copied: (id, token) => data(api.post(`/vault/entries/${id}/copied`, null, vaultHeaders(token))),
+};
+
 export const whatsappApi = {
   status: () => data(api.get('/whatsapp')),
   linkCode: () => data(api.post('/whatsapp/link-code')),

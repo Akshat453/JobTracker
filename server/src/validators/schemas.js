@@ -267,3 +267,13 @@ export const resumeProfileSchema = z.object({
 // ---------- WhatsApp ----------
 export const whatsappSettingsSchema = z.object({ remindersEnabled: z.boolean().optional(), featureEnabled: z.boolean().optional() })
   .refine((v) => v.remindersEnabled !== undefined || v.featureEnabled !== undefined, 'Nothing to change');
+
+// ---------- Saved passwords ----------
+// Spaces or line breaks around a pasted password are dropped, so the copy is exactly the password.
+const vaultSecret = z.string().trim().min(1, 'Enter the password').max(200)
+  .refine((v) => !/[\r\n\t]/.test(v), "A password can't contain line breaks or tabs");
+const vaultLabel = z.string().trim().min(1, 'Give it a name').max(60);
+export const vaultUnlockSchema = z.object({ password: z.string().min(1, 'Enter your account password').max(128) });
+export const vaultEntrySchema = z.object({ label: vaultLabel, secret: vaultSecret });
+export const vaultEntryUpdateSchema = z.object({ label: vaultLabel.optional(), secret: vaultSecret.optional() })
+  .refine((v) => v.label !== undefined || v.secret !== undefined, 'Nothing to change');

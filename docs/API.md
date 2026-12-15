@@ -109,6 +109,17 @@ Statuses: `saved, applied, assessment_pending, assessment_completed, interview_s
 | GET | `/resume-profile` | The user's resume sections (`contact`, `summary`, `experience`, `education`, `projects`, `skills`, `extras`); empty lists if nothing saved yet |
 | PUT | `/resume-profile` | Replaces all sections. Dates are `YYYY` or `YYYY-MM`; descriptions hold one point per line. Limits: 30 jobs, 15 education entries, 30 projects, 30 skill groups, 20 extra sections |
 
+## Saved passwords
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/vault` | `{ configured, entries: [{ _id, label, updatedAt, lastCopiedAt }] }`. Never includes passwords |
+| POST | `/vault/unlock` | `{ password }` (the account password) → `{ token, expiresInMinutes, secrets: [{ _id, secret }] }`. Wrong password: 400. 10 failures per 15 minutes |
+| POST | `/vault/entries` | `{ label, secret }`. Needs `X-Vault-Token`. At most 10 |
+| PUT | `/vault/entries/:id` | `{ label?, secret? }`. Needs `X-Vault-Token` |
+| DELETE | `/vault/entries/:id` | Needs `X-Vault-Token` |
+| POST | `/vault/entries/:id/copied` | Records the copy time. Needs `X-Vault-Token` |
+
 ## WhatsApp
 
 | Method | Path | Notes |
